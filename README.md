@@ -1,43 +1,81 @@
-# websocket
+# mystro-websocket
 
-This is a Mythic C2 Profile called websocket. It provides a way for agents to connect in via a static websocket connection and then make their standard beaconing traffic within the single connection. This profile includes:
+Hardened fork of the community Mythic C2 profile
+[`MythicC2Profiles/websocket`](https://github.com/MythicC2Profiles/websocket),
+maintained in the `middleman1337` organisation for the MYSTRO platform.
 
-* Kill Dates
-* Sleep Intervals (for the messages within the single websocket connection)
-* Support for SSL
+## What this fork changes
 
-The c2 profile has `mythic_container==0.6.0` PyPi package installed.
+| area | upstream | mystro-websocket |
+| --- | --- | --- |
+| profile framework | python `mythic-container` | the current MythicContainer go API, the same one `mystro-http` uses |
+| endpoint | every path upgrades to a websocket | `agent_paths` allowlist, everything else answers 404 with a decoy body |
+| user agent | not checked | `allowed_user_agents`, an upgrade with another agent is answered with the decoy |
+| message size | unlimited | `max_message_bytes` (4 MiB default) |
+| upstream headers | always adds `x-forwarded-*` and `X-forwarded-user-agent` | `forward_client_headers` off by default, no client metadata leaks upstream |
+| user agent upstream | client supplied | `user_agent` override for the upstream request |
+| binding | `0.0.0.0` | `bind_ip`, the estate runs it on loopback behind the edge |
+| profile name | `websocket` | `mystro-websocket` so it can run alongside the upstream profile |
+| tasking | poll and push | poll, the estate pushes tasking through the poll channel |
 
-## Websockets C2 Workflow
-```mermaid
-sequenceDiagram
-    participant M as Mythic
-    participant H as websocket
-    participant A as Agent
-    A -> H: 1
-    Note over A: 2
-    loop Websockets Protocol
-    A -->> H: 3
-    H ->> M: 4
-    M -->> H: 5
-    H -->> A: 6
-    end
+The decoy response reuses the upstream `defaultpage` mechanism, so an operator
+can serve a real looking page for every path that is not an agent callback.
+
+## Configuration
+
+`C2_Profiles/mystro-websocket/websocket/c2_code/config.json`:
+
+```json
+{
+  "instances": [
+    {
+      "port": 18082,
+      "bind_ip": "127.0.0.1",
+      "socket_uri": "socket",
+      "use_ssl": false,
+      "decoy_page": "/Mythic/websocket/c2_code/decoy.html",
+      "decoy_status_code": 404,
+      "agent_paths": ["/socket"],
+      "allowed_user_agents": ["Mozilla/5.0 (Windows NT 6.3; Trident/7.0; rv:11.0) like Gecko"],
+      "max_message_bytes": 4194304,
+      "forward_client_headers": false,
+      "user_agent": "Mozilla/5.0 ...",
+      "profile_header": "mystro-websocket"
+    }
+  ]
+}
 ```
 
-1. The Agent sends an HTTP/S Upgrade request to the Websockets server. The server responds with "HTTP/1.1 101 Switching Protocols". 
-2. The Agent and Websocket server begin using the websockets protocol to send and receive messages.
-3. Agent sends a message to receive taskings from server. The Message is inside a `Text Frame` as JSON of `{"client":true,"data": <b64data_to_mythic>,"tag":""}`
-4. Websocket sends a GET/POST request to receive taskings from Mythic
-5. Mythic returns tasks to Websocket
-6. Websocket sends new tasks to the agent. The Message is inside a `Text Frame` as JSON of `{"client":false,"data": <b64data_from_mythic>,"tag":""}`
+The endpoint the agent opens is the `socket_uri` of the instance, so an agent
+built with `ENDPOINT_REPLACE=socket` reaches `/socket` on the profile.  The
+edge terminates the tls for that path and forwards the upgrade to the profile
+port on loopback.
 
-## How to install an agent in this format within Mythic
+## Build
 
-Use mythic-cli to install it:
-`sudo ./mythic-cli install github https://github.com/MythicC2Profiles/websocket.git`
+The profile image is built in GitHub Actions and pushed to
+`ghcr.io/middleman1337/mystro-websocket:latest`.
 
-See https://docs.mythic-c2.net/installation#installing-agents-c2-profiles for more information
+```bash
+docker pull ghcr.io/middleman1337/mystro-websocket:latest
+```
 
-## Logo
+## Install into Mythic
 
-New websocket logo in Mythic UI from https://freebiesupply.com/logos/websocket-logo/
+Copy `C2_Profiles/mystro-websocket` into `Mythic/InstalledServices/mystro-websocket`,
+add a compose service that mounts it at `/Mythic`, sets `RABBITMQ_*` and
+`MYTHIC_SERVER_*` variables and serves the profile port on loopback, then
+point the Caddy ingress at that port for the agent path.
+
+## Upstream sync
+
+`scripts/sync-upstream.sh` reports the upstream commits that touch the profile
+and the files where the hardening overlaps.  The upstream history is kept, the
+hardening commits sit on top of it, so upstream releases are merged and not
+re-applied by hand.
+
+## Attribution
+
+Upstream project: <https://github.com/MythicC2Profiles/websocket>.
+This fork keeps the licence of the upstream project and adds the hardening
+listed above.

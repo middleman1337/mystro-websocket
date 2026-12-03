@@ -1,0 +1,32 @@
+{
+  "instances": [
+    {
+      "port": 18082,
+      "bind_ip": "127.0.0.1",
+      "socket_uri": "socket",
+      "debug": false,
+      "use_ssl": false,
+      "key_path": "privkey.pem",
+      "cert_path": "fullchain.pem",
+      "decoy_page": "/Mythic/websocket/c2_code/decoy.html",
+      "decoy_status_code": 404,
+      "agent_paths": [
+        "/socket"
+      ],
+      "allowed_user_agents": [
+        "Mozilla/5.0 (Windows NT 6.3; Trident/7.0; rv:11.0) like Gecko"
+      ],
+      "max_message_bytes": 4194304,
+      "forward_client_headers": false,
+      "user_agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+      "profile_header": "mystro-websocket",
+      "server_headers": {
+        "Cache-Control": "no-store",
+        "Connection": "keep-alive",
+        "Content-Type": "text/html; charset=utf-8",
+        "Server": "nginx/1.24.0 (Ubuntu)"
+      },
+      "payloads": {}
+    }
+  ]
+}
