@@ -81,7 +81,9 @@ var websocketc2definition = c2structs.C2Profile{
 	Description:    fmt.Sprintf("Websocket C2 with poll tasking, hardened for the MYSTRO estate"),
 	IsP2p:          false,
 	IsServerRouted: true,
-	SemVer:         version,
+	SemVer:           version,
+	ServerBinaryPath: filepath.Join(".", "websocket", "c2_code", "mythic_websocket_server"),
+	ServerFolderPath: filepath.Join(".", "websocket", "c2_code"),
 	ConfigCheckFunction: func(ctx context.Context, message c2structs.C2ConfigCheckMessage) c2structs.C2ConfigCheckMessageResponse {
 		response := c2structs.C2ConfigCheckMessageResponse{
 			Success: true,
