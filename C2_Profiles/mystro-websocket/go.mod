@@ -2,9 +2,9 @@ module MyContainer
 
 go 1.25.1
 
-//replace github.com/MythicMeta/MythicContainer => ../../../../MythicMeta/MythicContainer
-
-require github.com/MythicMeta/MythicContainer v1.7.0-rc4
+// the framework of the estate keeps the rpc calls patient enough for a busy
+// team server, the upstream tag waits ten seconds and gives up
+require github.com/middleman1337/mystro-container v1.7.0-rc4
 
 require (
 	github.com/fsnotify/fsnotify v1.10.1 // indirect

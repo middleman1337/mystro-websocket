@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	c2structs "github.com/MythicMeta/MythicContainer/c2_structs"
-	"github.com/MythicMeta/MythicContainer/logging"
+	c2structs "github.com/middleman1337/mystro-container/c2_structs"
+	"github.com/middleman1337/mystro-container/logging"
 )
 
 type config struct {
@@ -27,6 +27,7 @@ type instanceConfig struct {
 	SocketURI           string                 `json:"socket_uri"`
 	Debug               bool                   `json:"debug"`
 	UseSSL              bool                   `json:"use_ssl"`
+	EdgePort            int                    `json:"edge_port"`
 	KeyPath             string                 `json:"key_path"`
 	CertPath            string                 `json:"cert_path"`
 	DecoyPage           string                 `json:"decoy_page"`
@@ -109,21 +110,37 @@ var websocketc2definition = c2structs.C2Profile{
 		}
 		parameterPort := int(suppliedPort)
 		parameterHost := suppliedHost
+		usesTLS := strings.HasPrefix(strings.ToLower(parameterHost), "wss://")
 		for _, instance := range currentConfig.Instances {
-			if instance.Port != parameterPort {
+			edgePort := instance.EdgePort
+			if edgePort == 0 {
+				edgePort = 443
+			}
+			direct := parameterPort == instance.Port
+			throughEdge := parameterPort == edgePort
+			if !direct && !throughEdge {
 				continue
 			}
-			if strings.HasPrefix(parameterHost, "wss") && !instance.UseSSL {
-				response.Error = fmt.Sprintf("The callback host %s uses tls, but the profile container serves plain websockets on port %d. The edge has to terminate the tls for the agent.", parameterHost, instance.Port)
+			if direct {
+				if usesTLS && !instance.UseSSL {
+					response.Error = fmt.Sprintf("The callback host %s uses tls, but the profile container serves plain websockets on port %d. The edge has to terminate the tls for the agent.", parameterHost, instance.Port)
+					response.Success = false
+					return response
+				}
+				if !usesTLS && instance.UseSSL {
+					response.Error = fmt.Sprintf("The callback host %s does not use tls, but the profile container serves tls websockets on port %d.", parameterHost, instance.Port)
+					response.Success = false
+					return response
+				}
+				response.Message += fmt.Sprintf("\nThe profile serves websockets on %s:%d under /%s", instance.BindIP, instance.Port, instance.SocketURI)
+				return response
+			}
+			if !usesTLS {
+				response.Error = fmt.Sprintf("The edge serves tls on port %d, so the agent has to use wss:// for %s", edgePort, parameterHost)
 				response.Success = false
 				return response
 			}
-			if !strings.HasPrefix(parameterHost, "wss") && instance.UseSSL {
-				response.Error = fmt.Sprintf("The callback host %s does not use tls, but the profile container serves tls websockets on port %d.", parameterHost, instance.Port)
-				response.Success = false
-				return response
-			}
-			response.Message += fmt.Sprintf("\nThe profile serves websockets on %s:%d under /%s", instance.BindIP, instance.Port, instance.SocketURI)
+			response.Message += fmt.Sprintf("\nThe edge terminates the tls on port %d and forwards the upgrade to the profile on %s:%d under /%s", edgePort, instance.BindIP, instance.Port, instance.SocketURI)
 			return response
 		}
 		response.Success = false

@@ -14,7 +14,7 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
-	"github.com/MythicMeta/MythicContainer/logging"
+	"github.com/middleman1337/mystro-container/logging"
 )
 
 type agentMessage struct {

@@ -1,7 +1,7 @@
 package main
 
 import (
-	"github.com/MythicMeta/MythicContainer"
+	"github.com/middleman1337/mystro-container"
 	websocketfunctions "MyContainer/websocket/c2functions"
 )
 

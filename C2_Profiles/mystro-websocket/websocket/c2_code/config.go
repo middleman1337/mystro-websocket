@@ -5,7 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/MythicMeta/MythicContainer/logging"
+	"github.com/middleman1337/mystro-container/logging"
 )
 
 type hostedFile struct {
@@ -19,6 +19,7 @@ type instanceConfig struct {
 	SocketURI           string                 `json:"socket_uri"`
 	Debug               bool                   `json:"debug"`
 	UseSSL              bool                   `json:"use_ssl"`
+	EdgePort            int                    `json:"edge_port"`
 	KeyPath             string                 `json:"key_path"`
 	CertPath            string                 `json:"cert_path"`
 	DecoyPage           string                 `json:"decoy_page"`
@@ -58,6 +59,9 @@ func loadConfig() error {
 		}
 		if instance.MaxMessageBytes <= 0 {
 			instance.MaxMessageBytes = 4 << 20
+		}
+		if instance.EdgePort == 0 {
+			instance.EdgePort = 443
 		}
 		if instance.ProfileHeader == "" {
 			instance.ProfileHeader = "mystro-websocket"

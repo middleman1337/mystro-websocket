@@ -1,7 +1,7 @@
 package main
 
 import (
-	"github.com/MythicMeta/MythicContainer/logging"
+	"github.com/middleman1337/mystro-container/logging"
 )
 
 func main() {

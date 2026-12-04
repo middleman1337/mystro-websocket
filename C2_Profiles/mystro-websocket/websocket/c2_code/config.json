@@ -6,6 +6,7 @@
       "socket_uri": "socket",
       "debug": false,
       "use_ssl": false,
+      "edge_port": 443,
       "key_path": "privkey.pem",
       "cert_path": "fullchain.pem",
       "decoy_page": "/Mythic/websocket/c2_code/decoy.html",
