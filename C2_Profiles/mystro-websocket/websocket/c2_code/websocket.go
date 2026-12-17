@@ -28,6 +28,12 @@ type websocketServer struct {
 	lock     sync.Mutex
 }
 
+// ReadTimeout is the time a connection may stay silent before it is closed.
+const ReadTimeout = 5 * time.Minute
+
+// WriteTimeout is the time a single answer may take to be written.
+const WriteTimeout = 30 * time.Second
+
 func newServer(instance instanceConfig) *websocketServer {
 	transport := &http.Transport{
 		DialContext: (&net.Dialer{
@@ -38,7 +44,7 @@ func newServer(instance instanceConfig) *websocketServer {
 	}
 	return &websocketServer{
 		instance: instance,
-		client:   &http.Client{Transport: transport},
+		client:   &http.Client{Transport: transport, Timeout: 30 * time.Second},
 		upgrader: websocket.Upgrader{
 			ReadBufferSize:  4096,
 			WriteBufferSize: 4096,
@@ -175,6 +181,14 @@ func (s *websocketServer) handleSocket(w http.ResponseWriter, r *http.Request) {
 	defer connection.Close()
 	connection.SetReadLimit(int64(s.instance.MaxMessageBytes))
 	for {
+		// a connection that goes quiet keeps a goroutine of the profile
+		// busy, so the read is bounded
+		if err := connection.SetReadDeadline(time.Now().Add(ReadTimeout)); err != nil {
+			return
+		}
+		if err := connection.SetWriteDeadline(time.Now().Add(WriteTimeout)); err != nil {
+			return
+		}
 		message := agentMessage{}
 		if err := connection.ReadJSON(&message); err != nil {
 			return
@@ -214,6 +228,10 @@ func (s *websocketServer) Run() {
 		Addr:              address,
 		Handler:           mux,
 		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       60 * time.Second,
+		WriteTimeout:      120 * time.Second,
+		IdleTimeout:       90 * time.Second,
+		MaxHeaderBytes:    1 << 20,
 	}
 	if s.instance.UseSSL {
 		logging.LogInfo("Serving websockets with tls", "address", address, "path", s.socketPath())
