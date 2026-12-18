@@ -221,7 +221,7 @@ var websocketc2parameters = []c2structs.C2Parameter{
 	{
 		Name:          "USER_AGENT",
 		Description:   "User Agent",
-		DefaultValue:  "Mozilla/5.0 (Windows NT 6.3; Trident/7.0; rv:11.0) like Gecko",
+		DefaultValue:  "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
 		ParameterType: c2structs.C2_PARAMETER_TYPE_STRING,
 		Required:      false,
 	},
