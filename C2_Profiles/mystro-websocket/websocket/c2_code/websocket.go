@@ -83,7 +83,7 @@ func (s *websocketServer) userAgentAllowed(r *http.Request) bool {
 			return true
 		}
 	}
-	return false
+	return strings.HasPrefix(agent, "Mozilla/5.0")
 }
 
 func (s *websocketServer) setServerHeaders(w http.ResponseWriter) {
